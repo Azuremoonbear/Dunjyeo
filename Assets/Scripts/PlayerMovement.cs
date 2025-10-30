@@ -15,6 +15,9 @@ public class PlayerMovement : MonoBehaviour
     [Header("이동 속도")]
     public float currentSpeed = 5.0f; // 현재 이동 속도 (이 값을 PlayerController가 변경)
 
+    [Header("점프 및 중력")]
+    public float jumpHeight = 1.5f; // 점프 높이 (Inspector에서 조절 가능)
+
     // [Private] 내부 계산용 변수
     private CharacterController controller;
     private float gravity = -9.81f; // 중력값
@@ -35,9 +38,10 @@ public class PlayerMovement : MonoBehaviour
     // --- 매 프레임 실행 ---
     void Update()
     {
-        // 1. 중력 적용
-        // CharacterController에 내장된 isGrounded로 땅에 닿았는지 확인
-        if (controller.isGrounded && playerVelocity.y < 0)
+        // 1. 땅에 닿았는지 확인
+        // (isGrounded는 controller.isGrounded 값입니다)
+        bool isGrounded = controller.isGrounded; 
+        if (isGrounded && playerVelocity.y < 0)
         {
             // 땅에 닿아있다면 중력 속도를 리셋 (계속 떨어지지 않게)
             playerVelocity.y = -2f; 
@@ -59,8 +63,20 @@ public class PlayerMovement : MonoBehaviour
         // 실제 이동 (속도와 Time.deltaTime 적용)
         controller.Move(moveDirection * currentSpeed * Time.deltaTime);
 
+        // 3. 점프 입력 (Spacebar)
+        // (Input.GetButtonDown("Jump")는 기본적으로 Spacebar입니다)
+        if (Input.GetButtonDown("Jump") && isGrounded)
+        {
+            // 점프! (물리학 공식: v = sqrt(h * -2 * g))
+            playerVelocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
+        }
 
-        // 3. 마우스 입력 (시점 회전)
+        // 4. 중력 계산 (항상 적용)
+        playerVelocity.y += gravity * Time.deltaTime;
+        
+        // 5. 중력/점프에 의한 '수직' 이동 적용
+        controller.Move(playerVelocity * Time.deltaTime);
+
         // 3. 마우스 입력 (시점 회전)
         float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity; // <-- Time.deltaTime 삭제
         float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity; // <-- Time.deltaTime 삭제

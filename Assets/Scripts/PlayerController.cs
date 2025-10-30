@@ -12,6 +12,11 @@ public class PlayerController : MonoBehaviour
     public float pickupDistance = 3.0f; // 아이템을 주울 수 있는 최대 거리
     public Camera playerCamera; // 플레이어의 1인칭 카메라 (PlayerMovement에서 쓸 것과 동일)
 
+    [Header("발사 설정")]
+    public GameObject projectilePrefab; // 발사할 물체 (StoneProjectile 프리팹)
+    public Transform firePoint;         // 발사 지점 (FirePoint 오브젝트)
+    public float projectileSpeed = 50f; // 발사체 속도
+
     private PlayerMovement playerMovement; // 이동 스크립트 참조
 
     void Start()
@@ -28,35 +33,20 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
-        // 1. 발사 시도
-        if (Input.GetMouseButtonDown(0))
+        // 1. 발사 시도 (기존 로직 수정)
+        if (Input.GetMouseButtonDown(0)) // 마우스 왼쪽 클릭을 누르면
         {
+            // --- T키 테스트 로직을 이 안으로 옮기고 수정 ---
             if (currentAmmo > 0)
             {
                 Fire(); // 발사 함수 실행
-                currentAmmo--;
-                UpdateSpeed(); // 탄약이 0이 되었는지 확인
             }
             else
             {
-                // (소리) "찰칵" 같은 빈 발사 소리 재생
+                Debug.Log("탄약 없음!");
+                // (옵션) "찰칵" 같은 빈 발사 소리 재생
             }
-        }
-
-        // [임시 테스트 코드] T키로 탄약 0/10 토글
-        if (Input.GetKeyDown(KeyCode.T))
-        {
-            if (currentAmmo == 0)
-            {
-                currentAmmo = 10; // 0이면 10으로
-            }
-            else
-            {
-                currentAmmo = 0; // 10이면 0으로
-            }
-
-            UpdateSpeed(); // 속도 즉시 갱신
-            Debug.Log("테스트: 탄약 " + currentAmmo + "로 변경"); // 콘솔에 로그
+            // --- 여기까지 수정 ---
         }
 
         // --- 3. 물건 줍기 로직 (여기부터 통째로 추가) ---
@@ -64,6 +54,29 @@ public class PlayerController : MonoBehaviour
         {
             TryPickupItem();
         }
+    }
+
+    // [발사 함수]
+    void Fire()
+    {
+        // 1. 탄약 소모 및 속도 갱신
+        currentAmmo--;
+        UpdateSpeed(); // 탄약이 0이 되었는지 확인
+        Debug.Log("발사! 남은 탄약: " + currentAmmo);
+
+        // 2. 발사체 생성
+        // projectilePrefab을 firePoint의 위치와 회전값으로 생성
+        GameObject projectile = Instantiate(projectilePrefab, firePoint.position, firePoint.rotation);
+
+        // 3. 발사체에 힘 가하기
+        // 생성된 발사체의 Rigidbody 컴포넌트를 찾아서
+        Rigidbody rb = projectile.GetComponent<Rigidbody>();
+        
+        // firePoint의 정면 방향(forward)으로 힘을 가함
+        rb.AddForce(firePoint.forward * projectileSpeed, ForceMode.VelocityChange);
+        
+        // (옵션) 발사체가 3초 뒤에 자동으로 파괴되게 설정
+        Destroy(projectile, 3.0f);
     }
 
     // [아이템 줍기 시도 함수]
@@ -112,10 +125,5 @@ public class PlayerController : MonoBehaviour
         {
             playerMovement.SetSpeed(normalSpeed); // 기본 속도 전달
         }
-    }
-
-    void Fire()
-    {
-        // Instantiate로 물건 발사하는 로직...
     }
 }
